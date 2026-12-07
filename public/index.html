@@ -6,11 +6,11 @@
 <title>EET House – Wall Graphics Map</title>
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f4f5f7,#16181c);--panel:light-dark(#ffffff,#1f2228);--line:light-dark(#e2e4e9,#30343c);
---text:light-dark(#1b1f27,#e8eaee);--muted:light-dark(#6b7280,#9aa1ad);--accent:light-dark(#1d3557,#9cc1ff);
---chip:light-dark(#eef1f5,#2a2e36);--wall:#f2c400;--glass:#2f8fe0;--pillar:#8e24aa;--sel:#e4572e}
+--bg:light-dark(#f2f2f7,#000000);--panel:light-dark(#ffffff,#1c1c1e);--line:light-dark(#e3e3e8,#38383a);
+--text:light-dark(#1c1c1e,#f2f2f7);--muted:light-dark(#8a8a8e,#98989f);--accent:light-dark(#007aff,#0a84ff);
+--chip:light-dark(#ececf0,#2c2c2e);--chip2:light-dark(#e2e2e7,#3a3a3c);--wall:#f2c400;--glass:#2f8fe0;--pillar:#8e24aa;--sel:#e4572e}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+html,body{margin:0;height:100%;font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--text)}
 .app{display:grid;grid-template-rows:auto 1fr;height:100vh}
 header{display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);min-height:56px;flex-wrap:wrap}
 header h1{font-size:15px;margin:0;font-weight:650;white-space:nowrap}
@@ -115,6 +115,63 @@ dt{color:var(--muted)}dd{margin:0}
 .lightbox img{max-width:92vw;max-height:90vh;border-radius:6px}
 .lightbox p{position:absolute;top:14px;left:20px;color:#fff;margin:0;font-weight:600}
 nav a .short{display:none}
+
+/* ---- iOS-style skin ---- */
+header{background:light-dark(rgba(255,255,255,.82),rgba(28,28,30,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);min-height:60px;gap:18px;position:relative;z-index:6}
+header h1{font-size:17px;font-weight:700;letter-spacing:-.01em}
+nav{background:var(--chip);padding:3px;border-radius:12px;gap:2px;flex-wrap:nowrap}
+nav a{border-radius:9px;padding:7px 18px;color:var(--text);font-weight:600;font-size:13.5px;transition:background .15s,color .15s}
+nav a:hover{background:var(--chip2);color:var(--text)}
+nav a[aria-current="page"]{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(0,122,255,.3)}
+.toggle{border:0;background:var(--chip);border-radius:12px;height:38px;padding:0 14px;color:var(--text)}
+.toggle:hover{background:var(--chip2)}
+.toggle[aria-pressed="true"]{background:var(--accent);color:#fff}
+.sbtn{width:38px;height:38px;padding:0}
+.sbtn[aria-expanded="true"]{background:var(--chip2)}
+.spop{border:0;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 0 0 .5px var(--line)}
+.sfield{margin:10px 10px 4px;background:var(--chip);border:0;border-radius:11px;padding:9px 12px}
+.sres{padding:4px 8px 8px}
+.sres li{border-radius:12px;padding:9px 10px}
+.sres li[aria-selected="true"],.sres li:hover{background:var(--chip)}
+.mapcard{border:0;border-radius:20px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 6px 24px rgba(0,0,0,.04)}
+aside{background:var(--bg);border-left:.5px solid var(--line)}
+.ph{background:light-dark(rgba(242,242,247,.88),rgba(0,0,0,.85));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:0;padding:20px 20px 10px}
+.ph .eyebrow{font-size:12px;letter-spacing:.02em;text-transform:uppercase;font-weight:600}
+.ph h2{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.ph .sub{font-size:14px}
+.list{background:var(--panel);border-radius:16px;margin:6px 16px 24px;padding:0;overflow:hidden}
+.arealink{border-radius:0;padding:13px 16px;position:relative;gap:10px}
+.arealink + .arealink::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}
+.arealink::after{content:"›";color:var(--muted);font-size:20px;line-height:1;margin-left:4px}
+.arealink>span{flex:1;min-width:0}
+.arealink small{margin-left:auto;text-align:right;white-space:nowrap;font-size:12.5px}
+.arealink:hover{background:var(--chip)}
+.btn.back{border:0;background:none;box-shadow:none;color:var(--accent);font-size:16px;font-weight:500;padding:4px 0;margin:2px 16px 0}
+.btn.back:hover{background:none;opacity:.7}
+.item{background:var(--panel);border:0;border-radius:18px;margin:12px 16px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.item .top{padding:13px 16px;border-bottom:.5px solid var(--line)}
+.code{font-size:16px;letter-spacing:-.01em}
+dl{padding:6px 16px 10px;gap:0;font-size:14px}
+dt{padding-right:10px!important}
+dt,dd{padding:8px 0;border-bottom:.5px solid var(--line)}
+dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
+.thumb{margin:4px 16px 12px;border:0;border-radius:14px;background:var(--chip)}
+.thumb .empty{font-size:13px}
+.tbar{margin:0 16px 16px;gap:8px}
+.btn{border:0;background:var(--chip);color:var(--accent);border-radius:12px;padding:9px 14px;font-size:14px;font-weight:600}
+.btn:hover{background:var(--chip2)}
+.btn.primary{background:#007aff;color:#fff;box-shadow:0 2px 8px rgba(0,122,255,.28);flex:1;max-width:220px}
+.btn.primary:hover{background:#0068d9}
+.tbar .btn:not(.primary){flex:none}
+.pen{color:var(--accent);border-radius:8px}
+.pen:hover{background:var(--chip);color:var(--accent)}
+.efrm input{border:0;background:var(--chip);border-radius:10px;padding:7px 10px;font-size:14px;outline:2px solid transparent}
+.efrm input:focus{outline:2px solid var(--accent)}
+.efrm .btn{padding:7px 12px;font-size:13px;flex:none;max-width:none}
+.edited{border-radius:999px}
+.lnk{color:var(--accent);text-decoration:none;font-weight:600}
+.badge{padding:3px 9px}
+.msg{font-size:12.5px}
 @media (max-width:900px){
   .app{height:auto;min-height:100vh;display:block}
   header{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:1fr auto auto;gap:8px 10px;padding:10px 12px 10px;min-height:0}
@@ -142,6 +199,15 @@ nav a .short{display:none}
   .item{margin:12px;scroll-margin-top:130px}
   dl{grid-template-columns:96px 1fr}
   .tip{display:none}
+  header{position:sticky}
+  nav{background:var(--chip);border-radius:12px;padding:3px}
+  nav a{padding:8px 4px;border-radius:9px}
+  .toggle#toggle,.sbtn{border-radius:12px}
+  aside{border-top:0}
+  .ph{position:static;background:var(--bg)}
+  .item{margin:12px 12px 14px}
+  .list{margin:6px 12px 24px}
+  .btn.primary{max-width:none}
 }
 @media (max-width:380px){nav a{font-size:12px;padding:8px 2px}}
 </style>
@@ -282,7 +348,7 @@ function renderPanel() {
   const room = ar.n || (DATA.codes[ar.c[0]].room !== '–' ? DATA.codes[ar.c[0]].room : '');
   ph.append($('div', 'sub', (room ? 'Room ' + room + ' · ' : '') + ar.c.length + (ar.c.length === 1 ? ' artwork' : ' artworks')));
   panel.append(ph);
-  const back = $('button', 'btn back', '← All rooms on this floor'); back.type = 'button';
+  const back = $('button', 'btn back', '‹ All rooms'); back.type = 'button';
   back.addEventListener('click', () => { selected = null; mapEl.querySelectorAll('.hs').forEach(r => r.classList.remove('on')); renderPanel(); });
   panel.append(back);
   ar.c.forEach(code => panel.append(itemCard(code)));
