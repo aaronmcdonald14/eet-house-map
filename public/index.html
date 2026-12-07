@@ -28,6 +28,7 @@ main{display:grid;grid-template-columns:1fr 380px;min-height:0}
 .mapwrap{position:relative;padding:20px;min-height:0;display:flex;flex-direction:column;gap:10px}
 .mapcard{flex:1;min-height:0;background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden}
 .mapcard svg{width:100%;height:100%;display:block}
+.hint-m{display:none}
 .hint{font-size:12.5px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 .lg{display:inline-flex;align-items:center;gap:6px}
 .lg i{width:18px;height:5px;border-radius:2px;display:inline-block}
@@ -75,7 +76,31 @@ dt{color:var(--muted)}dd{margin:0}
 .lightbox.open{display:grid}
 .lightbox img{max-width:92vw;max-height:90vh;border-radius:6px}
 .lightbox p{position:absolute;top:14px;left:20px;color:#fff;margin:0;font-weight:600}
-@media (max-width:900px){main{grid-template-columns:1fr;grid-template-rows:55vh auto}aside{border-left:0;border-top:1px solid var(--line)}.app{height:auto}}
+nav a .short{display:none}
+@media (max-width:900px){
+  .app{height:auto;min-height:100vh;display:block}
+  header{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:1fr auto;gap:8px 10px;padding:10px 12px 10px;min-height:0}
+  header h1{font-size:15px;align-self:center}
+  .toggle{grid-row:1;grid-column:2;margin:0;padding:0;width:40px;height:40px;justify-content:center;border-radius:10px}
+  .toggle .tlabel{display:none}
+  .toggle svg{width:20px;height:20px}
+  nav{grid-row:2;grid-column:1 / -1;flex-wrap:nowrap;gap:4px;background:var(--chip);padding:4px;border-radius:10px}
+  nav a{flex:1;text-align:center;padding:8px 4px;font-size:13px;white-space:nowrap;border-radius:7px}
+  nav a .full{display:none}nav a .short{display:inline}
+  nav a[aria-current="page"]{box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  main{display:block}
+  .mapwrap{padding:10px 10px 6px;gap:6px}
+  .mapcard{height:auto;padding:6px;border-radius:10px}
+  .mapcard svg{height:auto}
+  .hint{font-size:11.5px;gap:4px 12px}
+  .hint-d{display:none}.hint-m{display:inline;flex-basis:100%}
+  aside{border-left:0;border-top:1px solid var(--line);scroll-margin-top:110px}
+  .ph{position:static;padding:14px 16px 10px}
+  .item{margin:12px}
+  dl{grid-template-columns:96px 1fr}
+  .tip{display:none}
+}
+@media (max-width:380px){nav a{font-size:12px;padding:8px 2px}}
 </style>
 </head>
 <body>
@@ -83,14 +108,14 @@ dt{color:var(--muted)}dd{margin:0}
 <header>
   <h1>EET House <span>· Wall graphics</span></h1>
   <nav id="nav"></nav>
-  <button type="button" class="toggle" id="toggle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Show</span></button>
+  <button type="button" class="toggle" id="toggle" aria-pressed="false" aria-label="Show artwork numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tlabel">Show</span></button>
 </header>
 <main>
   <section class="mapwrap">
     <div class="mapcard" id="map"></div>
     <div class="tip" id="tip" role="tooltip"></div>
     <div class="hint">
-      <span>Hover a room to see its artwork codes · click for full details and photos.</span>
+      <span class="hint-m">Tap a room for its artwork details and photos.</span><span class="hint-d">Hover a room to see its artwork codes · click for full details and photos.</span>
       <span class="lg"><i style="background:var(--wall)"></i>Wall</span>
       <span class="lg"><i style="background:var(--glass)"></i>Glass</span>
       <span class="lg"><i style="background:var(--pillar)"></i>Pillar</span>
@@ -111,8 +136,9 @@ const nav = document.getElementById('nav'), mapEl = document.getElementById('map
 const photoKey = c => c.replace(/[^A-Za-z0-9_-]/g, '_');
 let floor = null, selected = null, photos = {}, photosState = 'loading', uploadTarget = null, busy = {};
 
-DATA.floors.forEach(f => {
-  const a = $('a', null, f.label); a.href = '#' + f.id; a.dataset.id = f.id; nav.append(a);
+const SHORT = { ground: 'Ground', first: 'First', 'first-additional': 'First (extra)', second: 'Second' };
+DATA.floors.forEach(f => { f.short = SHORT[f.id];
+  const a = $('a'); a.append($('span', 'full', f.label), $('span', 'short', f.short || f.label)); a.href = '#' + f.id; a.dataset.id = f.id; nav.append(a);
 });
 
 function showFloor(id) {
@@ -130,8 +156,8 @@ function showFloor(id) {
     r.setAttribute('class', 'hs ' + kind); r.setAttribute('tabindex', '0'); r.setAttribute('role', 'button');
     r.dataset.i = i;
     r.setAttribute('aria-label', ar.t + ': ' + ar.c.join(', '));
-    r.addEventListener('mouseenter', e => showTip(ar, e));
-    r.addEventListener('mousemove', e => moveTip(e));
+    r.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showTip(ar, e); });
+    r.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') moveTip(e); });
     r.addEventListener('mouseleave', hideTip);
     r.addEventListener('focus', () => { const b = r.getBoundingClientRect(); showTip(ar, { clientX: b.right, clientY: b.top }); });
     r.addEventListener('blur', hideTip);
@@ -178,6 +204,8 @@ function select(i) {
   mapEl.querySelectorAll('.hs').forEach(r => r.classList.toggle('on', +r.dataset.i === i));
   renderPanel();
   panel.scrollTop = 0;
+  hideTip();
+  if (window.matchMedia('(max-width: 900px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderPanel() {
@@ -332,9 +360,9 @@ let showCodes = false;
 try { showCodes = localStorage.getItem('eet-show-codes') === '1'; } catch (e) {}
 function applyToggle() {
   tg.setAttribute('aria-pressed', showCodes);
-  tg.querySelector('span').textContent = showCodes ? 'Hide' : 'Show';
+  tg.querySelector('.tlabel').textContent = showCodes ? 'Hide' : 'Show';
   tg.querySelector('svg').innerHTML = showCodes ? EYE_OFF : EYE;
-  tg.title = showCodes ? 'Hide artwork numbers' : 'Show artwork numbers on the map';
+  tg.title = showCodes ? 'Hide artwork numbers' : 'Show artwork numbers on the map'; tg.setAttribute('aria-label', tg.title);
   const c = mapEl.querySelector('.chips'); if (c) c.style.display = showCodes ? '' : 'none';
   mapEl.querySelectorAll('.rlbl').forEach(l => l.style.display = showCodes ? 'none' : '');
 }
