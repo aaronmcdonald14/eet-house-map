@@ -1,11 +1,11 @@
-// EET House – shared edits to artwork type, wall size and artwork size, stored in Netlify Blobs.
+// EET House – shared edits to artwork type, wall size, artwork size and approval status, stored in Netlify Blobs.
 // Kept in its own store ("eet-edits"), separate from the photo store ("eet-photos").
 //   GET  /api/edits              -> { edits: { "<key>": { art?, wall?, size?, updated } } }
-//   POST /api/edits?code=F1-02   -> body { field: "art"|"wall"|"size", value: "..." | null }  (null = reset)
+//   POST /api/edits?code=F1-02   -> body { field: "art"|"wall"|"size"|"status", value: "..." | null }  (status: "approved" or null)  (null = reset)
 // Uses the same optional UPLOAD_PASSWORD as photos.
 import { getStore } from '@netlify/blobs';
 
-const FIELDS = ['art', 'wall', 'size'];
+const FIELDS = ['art', 'wall', 'size', 'status'];
 const KEY_RE = /^F[0-2]-[A-Za-z0-9_]{1,12}$/;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
@@ -36,6 +36,7 @@ export default async (req) => {
   const { field } = body || {};
   let { value } = body || {};
   if (!FIELDS.includes(field)) return json({ error: 'Unknown field' }, 400);
+  if (field === 'status' && value !== null && value !== 'approved') return json({ error: 'Bad status' }, 400);
   if (value !== null) {
     value = String(value ?? '').replace(/\s+/g, ' ').trim();
     if (!value) return json({ error: 'Value can’t be empty' }, 400);

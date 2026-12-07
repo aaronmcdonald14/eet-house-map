@@ -115,6 +115,30 @@ dt{color:var(--muted)}dd{margin:0}
 .lightbox img{max-width:92vw;max-height:90vh;border-radius:6px}
 .lightbox p{position:absolute;top:14px;left:20px;color:#fff;margin:0;font-weight:600}
 nav a .short{display:none}
+[hidden]{display:none!important}
+.lbtn{text-decoration:none}
+.lbtn[aria-current="page"]{background:var(--accent);color:#fff}
+.status{font:inherit;font-size:11.5px;font-weight:650;border:0;border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;flex:none}
+.status.no{background:light-dark(#fde2e1,#4a2223);color:light-dark(#c2413b,#ff9b94)}
+.status.yes{background:light-dark(#d9f5df,#1f3d27);color:light-dark(#1e8a3e,#7fe39b)}
+.status:hover{filter:brightness(.97)}
+.status:disabled{opacity:.6;cursor:default}
+.item .top .badge{margin-left:auto}
+.listwrap{overflow-y:auto;min-height:0;padding:20px 24px 40px}
+.listwrap .lhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 4px 6px}
+.listwrap h2{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0 0 14px 4px}
+.listwrap h3{font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);font-weight:600;margin:22px 0 0}
+.listwrap .lcount{font-size:12.5px;color:var(--muted)}
+.lgroup{background:var(--panel);border-radius:16px;overflow:hidden}
+.lrow{display:grid;grid-template-columns:96px 1fr auto 14px;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;position:relative}
+.lrow + .lrow::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}
+.lrow:hover{background:var(--chip)}
+.lrow[aria-current="true"]{background:light-dark(#e5f0ff,#0f2a4a)}
+.lrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.lrow .lc{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrow .ld{min-width:0;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .ld small{color:var(--muted);margin-right:6px}
+.lrow::after{content:"›";color:var(--muted);font-size:20px;line-height:1}
 
 /* ---- iOS-style skin ---- */
 header{background:light-dark(rgba(255,255,255,.82),rgba(28,28,30,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);min-height:60px;gap:18px;position:relative;z-index:6}
@@ -174,14 +198,16 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
 .msg{font-size:12.5px}
 @media (max-width:900px){
   .app{height:auto;min-height:100vh;display:block}
-  header{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:1fr auto auto;gap:8px 10px;padding:10px 12px 10px;min-height:0}
+  header{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:1fr auto auto auto;gap:8px 10px;padding:10px 12px 10px;min-height:0}
   header h1{font-size:15px;align-self:center}
   .search{grid-row:1;grid-column:2;margin:0;position:static}
   .sbtn{width:40px;height:40px;border-radius:10px}
   .sbtn svg{width:20px;height:20px}
   .spop{left:8px;right:8px;width:auto;top:60px;position:absolute}
   .sres{max-height:60vh}
-  .toggle#toggle{grid-row:1;grid-column:3;margin:0;padding:0;width:40px;height:40px;justify-content:center;border-radius:10px}
+  .lbtn{grid-row:1;grid-column:3;margin:0;padding:0;width:40px;height:40px;justify-content:center}
+  .lbtn svg{width:20px;height:20px}
+  .toggle#toggle{grid-row:1;grid-column:4;margin:0;padding:0;width:40px;height:40px;justify-content:center;border-radius:10px}
   .toggle .tlabel{display:none}
   .toggle svg{width:20px;height:20px}
   nav{grid-row:2;grid-column:1 / -1;flex-wrap:nowrap;gap:4px;background:var(--chip);padding:4px;border-radius:10px}
@@ -208,6 +234,12 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
   .item{margin:12px 12px 14px}
   .list{margin:6px 12px 24px}
   .btn.primary{max-width:none}
+  .listwrap{padding:14px 12px 24px}
+  .lrow{grid-template-columns:96px 1fr auto 10px;gap:8px;padding:11px 12px}
+  .lrow .lc{font-size:14px;min-width:52px}
+  .lrow .ld{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.3}
+  .lrow .ld small{display:block;margin:0}
+  .listwrap h2{font-size:22px}
 }
 @media (max-width:380px){nav a{font-size:12px;padding:8px 2px}}
 </style>
@@ -224,6 +256,7 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
       <ul class="sres" id="sres" role="listbox"></ul>
     </div>
   </div>
+  <a class="toggle lbtn" id="lbtn" href="#list" title="List all artworks" aria-label="List all artworks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="tlabel">List</span></a>
   <button type="button" class="toggle" id="toggle" aria-pressed="false" aria-label="Show artwork numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tlabel">Show</span></button>
 </header>
 <main>
@@ -237,6 +270,7 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
       <span class="lg"><i style="background:var(--pillar)"></i>Pillar</span>
     </div>
   </section>
+  <section class="listwrap" id="listview" hidden></section>
   <aside id="panel" aria-live="polite"></aside>
 </main>
 </div>
@@ -259,6 +293,7 @@ DATA.floors.forEach(f => { f.short = SHORT[f.id];
 
 function showFloor(id) {
   editing = null;
+  view = 'map'; listEl.hidden = true; mapWrap.hidden = false; lbtn.removeAttribute('aria-current');
   hideTip();
   floor = DATA.floors.find(f => f.id === id) || DATA.floors[0];
   selected = null;
@@ -329,6 +364,14 @@ function select(i) {
 function renderPanel() {
   panel.replaceChildren();
   const ph = $('div', 'ph');
+  if (selected == null && view === 'list') {
+    const all = DATA.floors.flatMap(listEntries), n = all.filter(e => isApproved(e.code)).length;
+    ph.append($('div', 'eyebrow', 'List view'), $('h2', null, 'All artworks'), $('div', 'sub', n + ' of ' + all.length + ' approved'));
+    panel.append(ph);
+    const box = $('div', 'list'); const p = $('div', 'arealink', 'Tap an artwork in the list to see its details here.'); p.style.cursor = 'default'; p.style.color = 'var(--muted)';
+    box.append(p); panel.append(box);
+    return;
+  }
   if (selected == null) {
     ph.append($('div', 'eyebrow', floor.label), $('h2', null, 'Rooms & walls'),
       $('div', 'sub', `${floor.areas.length} areas · ${new Set(floor.areas.flatMap(a => a.c)).size} artwork codes`));
@@ -349,7 +392,7 @@ function renderPanel() {
   ph.append($('div', 'sub', (room ? 'Room ' + room + ' · ' : '') + ar.c.length + (ar.c.length === 1 ? ' artwork' : ' artworks')));
   panel.append(ph);
   const back = $('button', 'btn back', '‹ All rooms'); back.type = 'button';
-  back.addEventListener('click', () => { selected = null; mapEl.querySelectorAll('.hs').forEach(r => r.classList.remove('on')); renderPanel(); });
+  back.addEventListener('click', () => { selected = null; if (view === 'list') { listCode = null; listEl.querySelectorAll('.lrow').forEach(r => r.removeAttribute('aria-current')); } mapEl.querySelectorAll('.hs').forEach(r => r.classList.remove('on')); renderPanel(); });
   panel.append(back);
   ar.c.forEach(code => panel.append(itemCard(code)));
 }
@@ -441,8 +484,113 @@ async function loadEdits() {
     if (!r.ok) return;
     const j = await r.json();
     const next = j && j.edits && typeof j.edits === 'object' ? j.edits : {};
-    if (JSON.stringify(next) !== JSON.stringify(edits)) { edits = next; bgRender(); }
+    if (JSON.stringify(next) !== JSON.stringify(edits) && !Object.keys(statusBusy).length) { edits = next; if (view === 'list') renderList(); bgRender(); }
   } catch (e) {}
+}
+
+const isApproved = code => (edits[photoKey(code)] || {}).status === 'approved';
+const statusBusy = {};
+function statusBtn(code) {
+  const ok = isApproved(code);
+  const b = $('button', 'status ' + (ok ? 'yes' : 'no'), ok ? 'Approved' : 'Not approved');
+  b.type = 'button'; b.setAttribute('aria-pressed', ok);
+  b.title = ok ? 'Approved — tap to mark as not approved' : 'Not approved — tap to approve';
+  b.disabled = !!statusBusy[code];
+  b.addEventListener('click', e => { e.stopPropagation(); toggleStatus(code); });
+  b.addEventListener('keydown', e => e.stopPropagation());
+  return b;
+}
+async function postEdit(code, field, value) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const headers = { 'content-type': 'application/json' }; if (pw) headers['x-upload-password'] = pw;
+    const r = await fetch('/api/edits?code=' + encodeURIComponent(photoKey(code)), { method: 'POST', headers, body: JSON.stringify({ field, value }) });
+    if (r.status === 401 && attempt === 0) {
+      const p = prompt('Enter the password to make changes');
+      if (!p) throw new Error('Password needed to make changes.');
+      pw = p; try { sessionStorage.setItem('eet-pw', p); } catch (e) {}
+      continue;
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Couldn’t save — try again.');
+    return j.edit || null;
+  }
+}
+async function toggleStatus(code) {
+  if (statusBusy[code]) return;
+  const k = photoKey(code), before = edits[k] ? Object.assign({}, edits[k]) : null;
+  const next = isApproved(code) ? null : 'approved';
+  const opt = Object.assign({}, before || {}); if (next) opt.status = next; else delete opt.status;
+  edits[k] = opt; statusBusy[code] = true; refreshStatus();
+  try { const e = await postEdit(code, 'status', next); if (e) edits[k] = e; else delete edits[k]; }
+  catch (err) { if (before) edits[k] = before; else delete edits[k]; setTimeout(() => alert(err.message), 0); }
+  delete statusBusy[code]; refreshStatus();
+}
+function refreshStatus() {           // update status pills in place, keeping any open edit box
+  document.querySelectorAll('[data-status-for]').forEach(el => el.replaceWith(statusFor(el.dataset.statusFor)));
+  document.querySelectorAll('.item[data-code]').forEach(card => { const old = card.querySelector('.top .status'); if (old) old.replaceWith(statusBtn(card.dataset.code)); });
+  if (view === 'list') updateCounts();
+}
+function statusFor(code) { const b = statusBtn(code); b.dataset.statusFor = code; return b; }
+
+// ---- list view ----
+let view = 'map', listCode = null;
+const listEl = document.getElementById('listview'), mapWrap = document.querySelector('.mapwrap'), lbtn = document.getElementById('lbtn');
+const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+function listEntries(f) {
+  const seen = {};
+  f.areas.forEach((ar, i) => ar.c.forEach(c => { if (seen[c] == null || f.areas[seen[c]].c.length > ar.c.length) seen[c] = i; }));
+  return Object.keys(seen).sort(natural).map(c => ({ code: c, floor: f, area: seen[c], d: DATA.codes[c] }));
+}
+function updateCounts() {
+  listEl.querySelectorAll('[data-count-for]').forEach(el => {
+    const f = DATA.floors.find(x => x.id === el.dataset.countFor), es = listEntries(f);
+    el.textContent = es.filter(e => isApproved(e.code)).length + ' of ' + es.length + ' approved';
+  });
+}
+function renderList() {
+  const y = listEl.scrollTop;
+  listEl.replaceChildren($('h2', null, 'All artworks'));
+  DATA.floors.forEach(f => {
+    const head = $('div', 'lhead'); const h3 = $('h3', null, f.label); const cnt = $('span', 'lcount'); cnt.dataset.countFor = f.id;
+    head.append(h3, cnt); listEl.append(head);
+    const g = $('div', 'lgroup');
+    listEntries(f).forEach(h => {
+      const row = $('div', 'lrow'); row.tabIndex = 0; row.setAttribute('role', 'button'); row.dataset.code = h.code;
+      if (h.code === listCode) row.setAttribute('aria-current', 'true');
+      const ld = $('span', 'ld'); const rn = h.d.room && h.d.room !== '–' ? h.d.room : '';
+      if (rn && !h.d.area.includes(rn)) ld.append($('small', null, rn));
+      ld.append(h.d.area); ld.title = (rn ? rn + ' · ' : '') + h.d.area;
+      row.append($('span', 'lc', h.code), ld, statusFor(h.code));
+      row.addEventListener('click', () => openCode(h));
+      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCode(h); } });
+      g.append(row);
+    });
+    listEl.append(g);
+  });
+  updateCounts();
+  listEl.scrollTop = y;
+}
+function showList() {
+  view = 'list'; editing = null; hideTip(); selected = null; listCode = null;
+  mapWrap.hidden = true; listEl.hidden = false;
+  nav.querySelectorAll('a').forEach(a => a.removeAttribute('aria-current'));
+  lbtn.setAttribute('aria-current', 'page');
+  renderList(); renderPanel();
+}
+function flashCard(code) {
+  const card = panel.querySelector('.item[data-code="' + CSS.escape(code) + '"]');
+  if (!card) return;
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: window.matchMedia('(max-width: 900px)').matches ? 'start' : 'nearest' }), 60);
+}
+function openCode(h) {
+  if (view === 'list') {
+    floor = h.floor; listCode = h.code;
+    listEl.querySelectorAll('.lrow').forEach(r => r.toggleAttribute('aria-current', r.dataset.code === h.code) && r.setAttribute('aria-current', 'true'));
+    const cur = listEl.querySelector('.lrow[data-code="' + CSS.escape(h.code) + '"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  } else if (!floor || floor.id !== h.floor.id) { showFloor(h.floor.id); history.replaceState(null, '', '#' + h.floor.id); }
+  select(h.area);
+  flashCard(h.code);
 }
 
 function artChip(v) { const s = $('span', 'art', v); if (/^[A-F]$/.test(v) || v === 'Thread') s.classList.add('art-' + v); return s; }
@@ -451,7 +599,7 @@ function itemCard(code) {
   const d = eff(code);
   const card = $('div', 'item'); card.dataset.code = code;
   const top = $('div', 'top');
-  top.append($('span', 'code', code), $('span', 'badge b-' + d.type, d.type));
+  top.append($('span', 'code', code), statusBtn(code), $('span', 'badge b-' + d.type, d.type));
   card.append(top);
   const dl = $('dl');
   const row = (k, v, el) => { if (!v && !el) return; dl.append($('dt', null, k)); const dd = $('dd'); if (el) dd.append(el); else dd.textContent = v; dl.append(dd); };
@@ -705,13 +853,7 @@ function closeSearch() { spop.hidden = true; sbtn.setAttribute('aria-expanded', 
 
 function go(h) {
   closeSearch();
-  if (!floor || floor.id !== h.floor.id) { showFloor(h.floor.id); history.replaceState(null, '', '#' + h.floor.id); }
-  select(h.area);
-  const card = panel.querySelector('.item[data-code="' + CSS.escape(h.code) + '"]');
-  if (card) {
-    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
-    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: window.matchMedia('(max-width: 900px)').matches ? 'start' : 'nearest' }), 60);
-  }
+  openCode(h);
 }
 
 sbtn.addEventListener('click', () => spop.hidden ? openSearch() : closeSearch());
@@ -727,7 +869,7 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && spop.hidden && document.activeElement !== sq && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); openSearch(); }
 });
 
-const route = () => { const id = location.hash.slice(1); if (floor && floor.id === id) return; showFloor(id); };
+const route = () => { const id = location.hash.slice(1); if (id === 'list') { if (view !== 'list') showList(); return; } if (view === 'map' && floor && floor.id === id) return; showFloor(id); };
 window.addEventListener('hashchange', route);
 route();
 
