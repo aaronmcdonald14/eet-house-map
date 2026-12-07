@@ -186,9 +186,9 @@ const nav = document.getElementById('nav'), mapEl = document.getElementById('map
 const photoKey = c => c.replace(/[^A-Za-z0-9_-]/g, '_');
 let floor = null, selected = null, photos = {}, photosState = 'loading', uploadTarget = null, busy = {};
 
-const SHORT = { ground: 'Ground', first: 'First', 'first-additional': 'First (extra)', second: 'Second' };
+const SHORT = { ground: 'Ground', first: 'First', 'first-additional': 'First (add)', second: 'Second' };
 DATA.floors.forEach(f => { f.short = SHORT[f.id];
-  const a = $('a'); a.append($('span', 'full', f.label), $('span', 'short', f.short || f.label)); a.href = '#' + f.id; a.dataset.id = f.id; nav.append(a);
+  const a = $('a'); a.append($('span', 'full', f.short || f.label), $('span', 'short', f.short || f.label)); a.title = f.label; a.href = '#' + f.id; a.dataset.id = f.id; nav.append(a);
 });
 
 function showFloor(id) {
