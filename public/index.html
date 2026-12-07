@@ -36,6 +36,17 @@ nav{display:flex;gap:4px;flex-wrap:wrap}
 .sres mark{background:#ffe680;color:inherit;border-radius:2px}
 .sres .none{display:block;color:var(--muted);cursor:default;padding:14px 10px}
 .sres .none:hover{background:none}
+.ed{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:24px}
+.pen{display:inline-grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;padding:0;flex:none}
+.pen:hover{background:var(--chip);color:var(--text)}
+.pen svg{width:14px;height:14px}
+.edited{font-size:11px;font-weight:600;color:#b35c00;background:light-dark(#fff1e0,#3a2a17);padding:1px 6px;border-radius:999px}
+.efrm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%}
+.efrm input{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--text);width:118px;min-width:0}
+.efrm input.short{width:64px;text-transform:uppercase}
+.efrm .btn{padding:5px 9px}
+.ehint{font-size:11.5px;color:var(--muted);width:100%}
+.lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline}
 .item.flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--sel)}100%{box-shadow:0 0 0 0 transparent}}
 .toggle[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#111)}
@@ -174,6 +185,7 @@ DATA.floors.forEach(f => { f.short = SHORT[f.id];
 });
 
 function showFloor(id) {
+  editing = null;
   hideTip();
   floor = DATA.floors.find(f => f.id === id) || DATA.floors[0];
   selected = null;
@@ -232,6 +244,7 @@ function moveTip(e) {
 function hideTip() { tip.classList.remove('show'); }
 
 function select(i) {
+  editing = null;
   selected = i;
   mapEl.querySelectorAll('.hs').forEach(r => r.classList.toggle('on', +r.dataset.i === i));
   renderPanel();
@@ -268,8 +281,99 @@ function renderPanel() {
   ar.c.forEach(code => panel.append(itemCard(code)));
 }
 
+let edits = {}, editing = null, pendingRender = false;
+const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>';
+const FIELD_LABEL = { art: 'Artwork type', wall: 'Wall size', size: 'Artwork size' };
+function eff(code) {
+  const d = DATA.codes[code], e = edits[photoKey(code)] || {};
+  return Object.assign({}, d, { art: e.art || d.art, wall: e.wall || d.wall, size: e.size || d.size, _e: e });
+}
+function bgRender() { if (editing) { pendingRender = true; return; } if (!lb.classList.contains('open')) renderPanel(); }
+function tidySize(v) {
+  v = v.replace(/\s+/g, ' ').trim().replace(/\s*mm$/i, '');
+  if (/^\d[\d,.]*\s*([x×*]\s*\d[\d,.]*\s*){0,2}$/i.test(v)) v = v.split(/\s*[x×*]\s*/i).join(' × ') + ' mm';
+  return v;
+}
+
+function editable(code, field, d) {
+  const box = $('div', 'ed');
+  if (editing && editing.code === code && editing.field === field) {
+    const f = $('form', 'efrm');
+    const inp = $('input'); inp.value = field === 'art' ? d.art : d[field].replace(/\s*mm$/i, '');
+    if (field === 'art') { inp.className = 'short'; inp.maxLength = 12; inp.placeholder = 'e.g. A'; }
+    else { inp.maxLength = 40; inp.placeholder = 'e.g. 4550 x 2500'; }
+    inp.setAttribute('aria-label', FIELD_LABEL[field] + ' for ' + code);
+    const save = $('button', 'btn primary', editing.busy ? 'Saving…' : 'Save'); save.type = 'submit'; save.disabled = !!editing.busy;
+    const cancel = $('button', 'btn', 'Cancel'); cancel.type = 'button';
+    cancel.addEventListener('click', () => { editing = null; flushRender(); });
+    f.append(inp, save, cancel);
+    const orig = DATA.codes[code][field];
+    const hint = $('div', 'ehint', field === 'art' ? 'Type a letter (A–F) or Thread.' : 'Width × height in mm — "4550x2500" is fine.');
+    if (d._e[field]) {
+      hint.append(' Original: ' + orig + ' · ');
+      const rs = $('button', 'lnk', 'Reset to original'); rs.type = 'button';
+      rs.addEventListener('click', () => saveEdit(code, field, null));
+      hint.append(rs);
+    }
+    if (editing.err) hint.append($('div', null, editing.err));
+    f.append(hint);
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      let v = inp.value.trim();
+      if (!v) { editing.err = 'Enter a value, or Cancel.'; flushRender(true); return; }
+      v = field === 'art' ? (/^thread$/i.test(v) ? 'Thread' : v.toUpperCase()) : tidySize(v);
+      if (v === d[field]) { editing = null; flushRender(); return; }
+      saveEdit(code, field, v === orig ? null : v);
+    });
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); editing = null; flushRender(); } });
+    box.append(f);
+    return box;
+  }
+  box.append(field === 'art' ? $('span', 'art', d.art) : $('span', null, d[field]));
+  if (d._e[field]) { const t = $('span', 'edited', 'Edited'); t.title = 'Original: ' + DATA.codes[code][field]; box.append(t); }
+  const pen = $('button', 'pen'); pen.type = 'button'; pen.innerHTML = PEN;
+  pen.setAttribute('aria-label', 'Edit ' + FIELD_LABEL[field].toLowerCase() + ' for ' + code); pen.title = 'Edit';
+  pen.addEventListener('click', () => { editing = { code, field }; renderKeepScroll(); });
+  box.append(pen);
+  return box;
+}
+function renderKeepScroll() { const y = panel.scrollTop, wy = window.scrollY; renderPanel(); panel.scrollTop = y; window.scrollTo(0, wy); const i = panel.querySelector('.efrm input'); if (i && document.activeElement !== i && !(editing && editing.busy)) { i.focus({ preventScroll: true }); if (!editing.err) i.select(); } }
+function flushRender(keep) { if (!keep) pendingRender = false; renderKeepScroll(); }
+
+async function saveEdit(code, field, value) {
+  editing = Object.assign({}, editing || { code, field }, { busy: true, err: '' }); renderKeepScroll();
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const headers = { 'content-type': 'application/json' }; if (pw) headers['x-upload-password'] = pw;
+      const r = await fetch('/api/edits?code=' + encodeURIComponent(photoKey(code)), { method: 'POST', headers, body: JSON.stringify({ field, value }) });
+      if (r.status === 401 && attempt === 0) {
+        const p = prompt('Enter the password to make changes');
+        if (!p) throw new Error('Password needed to make changes.');
+        pw = p; try { sessionStorage.setItem('eet-pw', p); } catch (e) {}
+        continue;
+      }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Couldn’t save — try again.');
+      const k = photoKey(code);
+      if (j.edit) edits[k] = j.edit; else delete edits[k];
+      editing = null; flushRender();
+      return;
+    }
+  } catch (e) { editing = Object.assign({}, editing, { busy: false, err: e.message }); renderKeepScroll(); }
+}
+
+async function loadEdits() {
+  try {
+    const r = await fetch('/api/edits', { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    const next = j && j.edits && typeof j.edits === 'object' ? j.edits : {};
+    if (JSON.stringify(next) !== JSON.stringify(edits)) { edits = next; bgRender(); }
+  } catch (e) {}
+}
+
 function itemCard(code) {
-  const d = DATA.codes[code];
+  const d = eff(code);
   const card = $('div', 'item'); card.dataset.code = code;
   const top = $('div', 'top');
   top.append($('span', 'code', code), $('span', 'badge b-' + d.type, d.type));
@@ -278,9 +382,9 @@ function itemCard(code) {
   const row = (k, v, el) => { if (!v && !el) return; dl.append($('dt', null, k)); const dd = $('dd'); if (el) dd.append(el); else dd.textContent = v; dl.append(dd); };
   row('Room / area', d.area);
   if (d.room && d.room !== '–') row('Room no.', d.room);
-  row('Artwork type', null, $('span', 'art', d.art));
-  row('Wall size', d.wall);
-  row('Artwork size', d.size);
+  row('Artwork type', null, editable(code, 'art', d));
+  row('Wall size', null, editable(code, 'wall', d));
+  row('Artwork size', null, editable(code, 'size', d));
   row('Position', d.pos);
   row('Notes', d.notes);
   card.append(dl);
@@ -376,7 +480,7 @@ async function loadPhotos() {
     const next = j && j.photos && typeof j.photos === 'object' ? j.photos : {};
     const changed = JSON.stringify(next) !== JSON.stringify(photos) || photosState !== 'ready';
     photos = next; photosState = 'ready';
-    if (changed && !lb.classList.contains('open')) renderPanel();
+    if (changed) bgRender();
   } catch (e) { if (photosState === 'loading') { photosState = 'off'; renderPanel(); } }
 }
 
@@ -482,7 +586,7 @@ function runSearch() {
   else {
     hits = [];
     INDEX.forEach(h => {
-      const c = norm(h.code), r = norm(h.d.room), a = norm(h.d.art);
+      const c = norm(h.code), r = norm(h.d.room), a = norm(eff(h.code).art);
       let score = -1;
       if (c.startsWith(q)) score = 0;
       else if (r && r !== '' && r.startsWith(q)) score = 1;
@@ -498,7 +602,7 @@ function runSearch() {
   hits.slice(0, 60).forEach((h, i) => {
     const li = $('li'); li.setAttribute('role', 'option'); li.id = 'sr' + i;
     const rc = $('span', 'rc'); rc.append(markText(h.code, q));
-    const art = $('span', 'art', h.d.art);
+    const art = $('span', 'art', eff(h.code).art);
     const ty = $('span', 'badge b-' + h.d.type, h.d.type); ty.style.marginLeft = '0';
     const ra = $('span', 'ra'); const room = h.d.room && h.d.room !== '–' ? h.d.room + ' · ' : '';
     ra.append(markText(room, q), h.d.area);
@@ -552,9 +656,9 @@ const route = () => { const id = location.hash.slice(1); if (floor && floor.id =
 window.addEventListener('hashchange', route);
 route();
 
-loadPhotos();
-setInterval(() => { if (!document.hidden) loadPhotos(); }, 30000);
-window.addEventListener('focus', loadPhotos);
+loadPhotos(); loadEdits();
+setInterval(() => { if (!document.hidden) { loadPhotos(); loadEdits(); } }, 30000);
+window.addEventListener('focus', () => { loadPhotos(); loadEdits(); });
 }
 </script>
 </body>

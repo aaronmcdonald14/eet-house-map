@@ -6,3 +6,9 @@ Interactive floor plans for the EET House wall graphics. Hover a room for its ar
 - `netlify/functions/photos.mjs` – photo API (`/api/photos`, `/api/photo?code=…`)
 
 Optional: set an `UPLOAD_PASSWORD` environment variable in Netlify to require a password before anyone can upload or remove photos.
+
+## Keeping uploaded data safe — do not change
+
+- Photos live in the Netlify Blobs store **`eet-photos`**; edits to artwork type / wall size / artwork size live in **`eet-edits`**. Deploys never touch these stores. Never rename them.
+- Both are keyed by artwork code with non-alphanumerics replaced by `_` (e.g. `F0-03 Left` → `F0-03_Left`). Keep this mapping. If an artwork code is renamed, move its blobs to the new key in the same change.
+- Deleting the Netlify site deletes its blobs.
