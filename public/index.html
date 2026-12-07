@@ -96,6 +96,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;
 .art-D{background:#2f80ed;color:#fff}
 .art-E{background:#e03b3b;color:#fff}
 .art-F{background:#8e24aa;color:#fff}
+.art-Thread{background:linear-gradient(90deg,#2e9e4f,#2f80ed);color:#fff}
 dl{margin:0;padding:10px 12px;display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px}
 dt{color:var(--muted)}dd{margin:0}
 .thumb{margin:0 12px 12px;aspect-ratio:16/10;border:1.5px dashed var(--line);border-radius:8px;background:var(--chip);display:grid;place-items:center;position:relative;overflow:hidden}
@@ -378,7 +379,7 @@ async function loadEdits() {
   } catch (e) {}
 }
 
-function artChip(v) { const s = $('span', 'art', v); if (/^[A-F]$/.test(v)) s.classList.add('art-' + v); return s; }
+function artChip(v) { const s = $('span', 'art', v); if (/^[A-F]$/.test(v) || v === 'Thread') s.classList.add('art-' + v); return s; }
 
 function itemCard(code) {
   const d = eff(code);
