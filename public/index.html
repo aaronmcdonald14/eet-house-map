@@ -116,6 +116,19 @@ dt{color:var(--muted)}dd{margin:0}
 .lightbox p{position:absolute;top:14px;left:20px;color:#fff;margin:0;font-weight:600}
 nav a .short{display:none}
 [hidden]{display:none!important}
+.smenu{position:absolute;right:16px;top:calc(100% + 6px);width:290px;background:var(--panel);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.22),0 0 0 .5px var(--line);padding:6px;z-index:20}
+.smh{font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);font-weight:600;padding:8px 10px 6px}
+.smenu button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;font:inherit;color:var(--text);text-align:left;padding:10px;border-radius:12px;cursor:pointer}
+.smenu button:hover,.smenu button:focus-visible{background:var(--chip);outline:none}
+.smenu button b{display:block;font-weight:600;font-size:14.5px}
+.smenu button small{display:block;color:var(--muted);font-size:12.5px}
+.smenu button[aria-checked="true"]{background:light-dark(#e5f0ff,#0f2a4a)}
+.smenu button[aria-checked="true"] b{color:var(--accent)}
+.smenu button::after{content:"";margin-left:auto;width:18px;height:18px;flex:none;border-radius:50%;border:1.5px solid var(--chip2)}
+.smenu button[aria-checked="true"]::after{border:5px solid var(--accent)}
+.smi{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:54px;height:26px;border-radius:7px;background:#ffe680;border:1px solid #c99a00;font-weight:700;font-size:11.5px;color:#14181f;font-variant-numeric:tabular-nums;flex:none}
+.smenu button[data-mode="type"] .smi{background:none;border:0}
+.smi .art{min-width:20px;height:20px;font-size:11px;font-style:normal;padding:0 5px}
 .lbtn{text-decoration:none}
 .lbtn[aria-current="page"]{background:var(--accent);color:#fff}
 .status{font:inherit;font-size:11.5px;font-weight:650;border:0;border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;flex:none}
@@ -226,6 +239,7 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
   dl{grid-template-columns:96px 1fr}
   .tip{display:none}
   header{position:sticky}
+  .smenu{right:10px;left:auto;width:min(290px,calc(100vw - 20px))}
   nav{background:var(--chip);border-radius:12px;padding:3px}
   nav a{padding:8px 4px;border-radius:9px}
   .toggle#toggle,.sbtn{border-radius:12px}
@@ -257,7 +271,12 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
     </div>
   </div>
   <a class="toggle lbtn" id="lbtn" href="#list" title="List all artworks" aria-label="List all artworks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="tlabel">List</span></a>
-  <button type="button" class="toggle" id="toggle" aria-pressed="false" aria-label="Show artwork numbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tlabel">Show</span></button>
+  <button type="button" class="toggle" id="toggle" aria-pressed="false" aria-haspopup="menu" aria-expanded="false" aria-label="Show artwork"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="tlabel">Show</span></button>
+  <div class="smenu" id="smenu" role="menu" aria-label="Show artwork" hidden>
+    <div class="smh">Show artwork</div>
+    <button type="button" role="menuitemradio" aria-checked="false" data-mode="num"><span class="smi">F1-02</span><span><b>Number</b><small>Artwork numbers on each room and wall</small></span></button>
+    <button type="button" role="menuitemradio" aria-checked="false" data-mode="type"><span class="smi"><i class="art art-A">A</i><i class="art art-D">D</i></span><span><b>Type</b><small>Artwork type letters only</small></span></button>
+  </div>
 </header>
 <main>
   <section class="mapwrap">
@@ -484,7 +503,7 @@ async function loadEdits() {
     if (!r.ok) return;
     const j = await r.json();
     const next = j && j.edits && typeof j.edits === 'object' ? j.edits : {};
-    if (JSON.stringify(next) !== JSON.stringify(edits) && !Object.keys(statusBusy).length) { edits = next; if (view === 'list') renderList(); bgRender(); }
+    if (JSON.stringify(next) !== JSON.stringify(edits) && !Object.keys(statusBusy).length) { edits = next; if (view === 'list') renderList(); else drawTypes(); bgRender(); }
   } catch (e) {}
 }
 
@@ -715,22 +734,43 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList
 const EYE = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
 const EYE_OFF = '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
 const tg = document.getElementById('toggle');
-let showCodes = false;
-try { showCodes = localStorage.getItem('eet-show-codes') === '1'; } catch (e) {}
+let showMode = null;                 // null | 'num' | 'type'
+try { const v = localStorage.getItem('eet-show-mode'); showMode = v === 'num' || v === 'type' ? v : (localStorage.getItem('eet-show-codes') === '1' ? 'num' : null); } catch (e) {}
+const smenu = document.getElementById('smenu');
 function applyToggle() {
-  tg.setAttribute('aria-pressed', showCodes);
-  tg.querySelector('.tlabel').textContent = showCodes ? 'Hide' : 'Show';
-  tg.querySelector('svg').innerHTML = showCodes ? EYE_OFF : EYE;
-  tg.title = showCodes ? 'Hide artwork numbers' : 'Show artwork numbers on the map'; tg.setAttribute('aria-label', tg.title);
-  const c = mapEl.querySelector('.chips'); if (c) c.style.display = showCodes ? '' : 'none';
-  mapEl.querySelectorAll('.rlbl').forEach(l => l.style.display = showCodes ? 'none' : '');
+  const on = !!showMode;
+  tg.setAttribute('aria-pressed', on);
+  tg.querySelector('.tlabel').textContent = on ? 'Hide' : 'Show';
+  tg.querySelector('svg').innerHTML = on ? EYE_OFF : EYE;
+  tg.title = on ? 'Hide artwork ' + (showMode === 'num' ? 'numbers' : 'types') : 'Show artwork on the map'; tg.setAttribute('aria-label', tg.title);
+  const n = mapEl.querySelector('.chips-num'), ty = mapEl.querySelector('.chips-type');
+  if (n) n.style.display = showMode === 'num' ? '' : 'none';
+  if (ty) ty.style.display = showMode === 'type' ? '' : 'none';
+  mapEl.querySelectorAll('.rlbl').forEach(l => l.style.display = on ? 'none' : '');
+  smenu.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === showMode));
 }
-tg.addEventListener('click', () => { showCodes = !showCodes; try { localStorage.setItem('eet-show-codes', showCodes ? '1' : '0'); } catch (e) {} applyToggle(); });
+function setMode(m) { showMode = m; try { localStorage.setItem('eet-show-mode', m || ''); } catch (e) {} applyToggle(); }
+function openMenu() { smenu.hidden = false; tg.setAttribute('aria-expanded', 'true'); (smenu.querySelector('[aria-checked="true"]') || smenu.querySelector('[data-mode]')).focus(); }
+function closeMenu() { smenu.hidden = true; tg.setAttribute('aria-expanded', 'false'); }
+tg.addEventListener('click', () => {
+  if (showMode) { setMode(null); closeMenu(); return; }        // "Hide" turns everything off
+  smenu.hidden ? openMenu() : closeMenu();
+});
+smenu.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  if (view === 'list') location.hash = floor ? floor.id : 'ground';
+  setMode(b.dataset.mode); closeMenu();
+}));
+smenu.addEventListener('keydown', e => {
+  const items = [...smenu.querySelectorAll('[data-mode]')], i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  if (e.key === 'Escape') { closeMenu(); tg.focus(); }
+});
+document.addEventListener('pointerdown', e => { if (!smenu.hidden && !smenu.contains(e.target) && !tg.contains(e.target)) closeMenu(); });
 
 const COL = { Wall: ['#ffe680', '#c99a00'], Glass: ['#bfe0fd', '#2f8fe0'], Pillar: ['#ecc8f5', '#8e24aa'] };
 function drawChips() {
   const svg = mapEl.querySelector('svg');
-  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'chips');
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'chips chips-num');
   const el = (tag, attrs, txt) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (txt != null) n.textContent = txt; return n; };
   const tw = (s, fs) => s.length * fs * 0.6;          // approx bold text width
   const PF = 8, PH = 12, PG = 2, TF = 8;              // pill font/height/gap, title font
@@ -773,7 +813,55 @@ function drawChips() {
     ar.c.forEach((c, i) => pill(c, cx + pad, cy + pad + tf + 3 + i * (PH + PG), pwFinal, pf));
   });
   svg.insertBefore(g, svg.querySelector('#hs'));
+  drawTypes();
 }
+
+const TYPE_COL = { A: ['#f5c400', '#1b1f27'], B: ['#f28c28', '#fff'], C: ['#2e9e4f', '#fff'], D: ['#2f80ed', '#fff'], E: ['#e03b3b', '#fff'], F: ['#8e24aa', '#fff'] };
+function drawTypes() {
+  const svg = mapEl.querySelector('svg'); if (!svg || !floor) return;
+  const old = svg.querySelector('.chips-type'); if (old) old.remove();
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'chips chips-type');
+  const el = (tag, attrs, txt) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (txt != null) n.textContent = txt; return n; };
+  if (!svg.querySelector('#thr')) {
+    const defs = el('defs', {}); const lg = el('linearGradient', { id: 'thr', x1: 0, y1: 0, x2: 1, y2: 0 });
+    lg.append(el('stop', { offset: 0, 'stop-color': '#2e9e4f' }), el('stop', { offset: 1, 'stop-color': '#2f80ed' }));
+    defs.append(lg); svg.prepend(defs);
+  }
+  const D = 13, GAP = 2.5;
+  const w = a => /^[A-F]$/.test(a) ? D : Math.max(D, a.length * 4.6 + 8);
+  function dot(a, x, y) {
+    const ww = w(a), [bg, fg] = TYPE_COL[a] || (a === 'Thread' ? ['url(#thr)', '#fff'] : ['#6b7280', '#fff']);
+    g.append(el('rect', { x, y, width: ww, height: D, rx: D / 2, fill: bg, stroke: '#fff', 'stroke-width': 1.2 }));
+    g.append(el('text', { x: x + ww / 2, y: y + D / 2 + 2.9, 'text-anchor': 'middle', style: `font:700 ${a.length > 1 ? 7 : 8}px system-ui,Arial;fill:${fg}` }, a));
+  }
+  floor.areas.forEach(ar => {
+    if (ar.noChips) return;
+    const [kind, x, y, wd, h] = ar.s;
+    const arts = ar.c.map(c => eff(c).art);
+    if (kind === 'wall') {
+      const left = x + wd / 2 < floor.vb[0] + floor.vb[2] / 2;
+      const th = arts.length * D + (arts.length - 1) * GAP;
+      arts.forEach((a, i) => dot(a, left ? x + wd + 2 : x - w(a) - 2, y + h / 2 - th / 2 + i * (D + GAP)));
+      return;
+    }
+    const rows = []; let row = [], rw = 0; const maxW = Math.max(wd - 10, D);
+    arts.forEach(a => { const aw = w(a); if (row.length && rw + GAP + aw > maxW) { rows.push([row, rw]); row = []; rw = 0; } rw += (row.length ? GAP : 0) + aw; row.push(a); });
+    if (row.length) rows.push([row, rw]);
+    const th = rows.length * D + (rows.length - 1) * GAP;
+    const pad = kind === 'pillar' ? 0 : 4;
+    if (kind !== 'pillar') {
+      const cw = Math.max(...rows.map(r => r[1])) + pad * 2;
+      g.append(el('rect', { x: x + wd / 2 - cw / 2, y: y + h / 2 - th / 2 - pad, width: cw, height: th + pad * 2, rx: 7, fill: '#fff', stroke: '#c5cad3', 'stroke-width': .7 }));
+    }
+    rows.forEach(([r, rw2], ri) => {
+      let cx = x + wd / 2 - rw2 / 2; const cy = y + h / 2 - th / 2 + ri * (D + GAP);
+      r.forEach(a => { dot(a, cx, cy); cx += w(a) + GAP; });
+    });
+  });
+  svg.insertBefore(g, svg.querySelector('#hs'));
+  applyToggle();
+}
+
 
 // ---- search ----
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
