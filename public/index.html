@@ -146,6 +146,8 @@ nav a .short{display:none}
 .flab{font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);font-weight:600;width:52px;flex:none}
 .fchip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--chip);color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:4px 10px 4px 6px;border-radius:999px;cursor:pointer;min-height:30px}
 .fchip .fl{padding-left:4px}
+.fchip .kdot{width:10px;height:10px;border-radius:3px;margin-left:4px;flex:none;box-shadow:0 0 0 1.5px #fff}
+.flab{width:62px!important}
 .fchip .fn{font-size:12px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .fchip:hover{background:var(--chip2)}
 .fchip.on{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(0,122,255,.3)}
@@ -585,22 +587,23 @@ function listEntries(f) {
   return Object.keys(seen).sort(natural).map(c => ({ code: c, floor: f, area: seen[c], d: DATA.codes[c] }));
 }
 const TYPES = ['A', 'B', 'C', 'D', 'E', 'F', 'Thread'];
-let fType = 'all', fStatus = 'all';
-try { const s = JSON.parse(sessionStorage.getItem('eet-list-filter') || '{}'); if (s.t) fType = s.t; if (s.s) fStatus = s.s; } catch (e) {}
+let fType = 'all', fStatus = 'all', fKind = 'all';
+try { const s = JSON.parse(sessionStorage.getItem('eet-list-filter') || '{}'); if (s.t) fType = s.t; if (s.s) fStatus = s.s; if (s.k) fKind = s.k; } catch (e) {}
 const matchType = (h, t = fType) => t === 'all' || eff(h.code).art === t;
+const matchKind = (h, k = fKind) => k === 'all' || h.d.type === k;
 const matchStatus = (h, s = fStatus) => s === 'all' || (s === 'yes') === isApproved(h.code);
 function updateCounts() { renderList(); }
-function chipBtn(label, count, on, onClick, artVal) {
+function chipBtn(label, count, on, onClick, artVal, dot) {
   const b = $('button', 'fchip' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on);
-  if (artVal) b.append(artChip(artVal)); else b.append($('span', 'fl', label));
+  if (artVal) b.append(artChip(artVal)); else { if (dot) { const d = $('i', 'kdot'); d.style.background = dot; b.append(d); } b.append($('span', 'fl', label)); }
   b.append($('span', 'fn', String(count)));
   b.disabled = !count && !on;
   b.addEventListener('click', onClick);
   return b;
 }
-function setFilter(t, s) {
-  if (t !== undefined) fType = t; if (s !== undefined) fStatus = s;
-  try { sessionStorage.setItem('eet-list-filter', JSON.stringify({ t: fType, s: fStatus })); } catch (e) {}
+function setFilter(t, s, k) {
+  if (t !== undefined) fType = t; if (s !== undefined) fStatus = s; if (k !== undefined) fKind = k;
+  try { sessionStorage.setItem('eet-list-filter', JSON.stringify({ t: fType, s: fStatus, k: fKind })); } catch (e) {}
   renderList();
 }
 function renderList() {
@@ -610,7 +613,7 @@ function renderList() {
   // filter bar
   const fb = $('div', 'fbar');
   const r1 = $('div', 'frow'); r1.append($('span', 'flab', 'Type'));
-  const byStatus = all.filter(h => matchStatus(h));
+  const byStatus = all.filter(h => matchStatus(h) && matchKind(h));
   r1.append(chipBtn('All', byStatus.length, fType === 'all', () => setFilter('all')));
   const extra = [...new Set(byStatus.map(h => eff(h.code).art))].filter(a => !TYPES.includes(a)).sort();
   [...TYPES, ...extra].forEach(t => {
@@ -619,23 +622,28 @@ function renderList() {
     r1.append(chipBtn(t, n, fType === t, () => setFilter(fType === t ? 'all' : t), t));
   });
   const r2 = $('div', 'frow'); r2.append($('span', 'flab', 'Status'));
-  const byType = all.filter(h => matchType(h));
+  const byType = all.filter(h => matchType(h) && matchKind(h));
   const nYes = byType.filter(h => isApproved(h.code)).length;
   r2.append(chipBtn('All', byType.length, fStatus === 'all', () => setFilter(undefined, 'all')),
             chipBtn('Not approved', byType.length - nYes, fStatus === 'no', () => setFilter(undefined, fStatus === 'no' ? 'all' : 'no')),
             chipBtn('Approved', nYes, fStatus === 'yes', () => setFilter(undefined, fStatus === 'yes' ? 'all' : 'yes')));
-  const shown = all.filter(h => matchType(h) && matchStatus(h));
+  const r3 = $('div', 'frow'); r3.append($('span', 'flab', 'Surface'));
+  const byTS = all.filter(h => matchType(h) && matchStatus(h));
+  r3.append(chipBtn('All', byTS.length, fKind === 'all', () => setFilter(undefined, undefined, 'all')));
+  [['Wall', '#f2c400'], ['Glass', '#2f8fe0'], ['Pillar', '#8e24aa']].forEach(([k, c]) =>
+    r3.append(chipBtn(k, byTS.filter(h => h.d.type === k).length, fKind === k, () => setFilter(undefined, undefined, fKind === k ? 'all' : k), null, c)));
+  const shown = all.filter(h => matchType(h) && matchStatus(h) && matchKind(h));
   const sYes = shown.filter(h => isApproved(h.code)).length;
   const sum = $('div', 'fsum');
-  const label = (fType === 'all' ? 'All types' : 'Type ' + fType) + (fStatus === 'all' ? '' : fStatus === 'yes' ? ' · approved' : ' · not approved');
+  const label = (fType === 'all' ? 'All types' : 'Type ' + fType) + (fKind === 'all' ? '' : ' · ' + fKind.toLowerCase()) + (fStatus === 'all' ? '' : fStatus === 'yes' ? ' · approved' : ' · not approved');
   sum.append($('b', null, shown.length + (shown.length === 1 ? ' artwork' : ' artworks')), ' · ' + label + ' — ',
     $('span', 'sy', sYes + ' approved'), ', ', $('span', 'sn', (shown.length - sYes) + ' outstanding'));
-  if (fType !== 'all' || fStatus !== 'all') { const c = $('button', 'lnk', 'Clear filters'); c.type = 'button'; c.addEventListener('click', () => setFilter('all', 'all')); sum.append(' ', c); }
-  fb.append(r1, r2, sum);
+  if (fType !== 'all' || fStatus !== 'all' || fKind !== 'all') { const c = $('button', 'lnk', 'Clear filters'); c.type = 'button'; c.addEventListener('click', () => setFilter('all', 'all', 'all')); sum.append(' ', c); }
+  fb.append(r1, r3, r2, sum);
   listEl.append(fb);
   // groups
   DATA.floors.forEach(f => {
-    const es = listEntries(f).filter(h => matchType(h) && matchStatus(h));
+    const es = listEntries(f).filter(h => matchType(h) && matchStatus(h) && matchKind(h));
     if (!es.length) return;
     const head = $('div', 'lhead'); const cnt = $('span', 'lcount');
     const ok = es.filter(h => isApproved(h.code)).length;
