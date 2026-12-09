@@ -140,10 +140,27 @@ nav a .short{display:none}
 .listwrap{overflow-y:auto;min-height:0;padding:20px 24px 40px}
 .listwrap .lhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 4px 6px}
 .listwrap h2{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0 0 14px 4px}
+.lrow .la{display:flex}
+.fbar{background:var(--panel);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+.frow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flab{font-size:12px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);font-weight:600;width:52px;flex:none}
+.fchip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--chip);color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:4px 10px 4px 6px;border-radius:999px;cursor:pointer;min-height:30px}
+.fchip .fl{padding-left:4px}
+.fchip .fn{font-size:12px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.fchip:hover{background:var(--chip2)}
+.fchip.on{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(0,122,255,.3)}
+.fchip.on .fn{color:rgba(255,255,255,.85)}
+.fchip:disabled{opacity:.4;cursor:default}
+.fchip .art{min-width:20px;height:20px;font-size:11px;padding:0 6px}
+.fsum{font-size:13px;color:var(--muted);border-top:.5px solid var(--line);padding-top:10px}
+.fsum b{color:var(--text)}
+.fsum .sy{color:light-dark(#1e8a3e,#7fe39b);font-weight:600}
+.fsum .sn{color:light-dark(#c2413b,#ff9b94);font-weight:600}
+.lempty{text-align:center;color:var(--muted);padding:40px 10px}
 .listwrap h3{font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);font-weight:600;margin:22px 0 0}
 .listwrap .lcount{font-size:12.5px;color:var(--muted)}
 .lgroup{background:var(--panel);border-radius:16px;overflow:hidden}
-.lrow{display:grid;grid-template-columns:96px 1fr auto 14px;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;position:relative}
+.lrow{display:grid;grid-template-columns:96px 58px 1fr auto 14px;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;position:relative}
 .lrow + .lrow::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}
 .lrow:hover{background:var(--chip)}
 .lrow[aria-current="true"]{background:light-dark(#e5f0ff,#0f2a4a)}
@@ -249,7 +266,13 @@ dl dt:nth-last-of-type(1),dl dd:last-of-type{border-bottom:0}
   .list{margin:6px 12px 24px}
   .btn.primary{max-width:none}
   .listwrap{padding:14px 12px 24px}
-  .lrow{grid-template-columns:96px 1fr auto 10px;gap:8px;padding:11px 12px}
+  .lrow{grid-template-columns:92px auto 1fr auto 10px;gap:8px;padding:11px 12px}
+  .lrow .la .art-Thread{font-size:0;min-width:24px;padding:0}
+  .lrow .la .art-Thread::after{content:"T";font-size:12px}
+  .fbar{padding:10px 12px}
+  .frow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  .frow::-webkit-scrollbar{display:none}
+  .fchip{flex:none}
   .lrow .lc{font-size:14px;min-width:52px}
   .lrow .ld{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px;line-height:1.3}
   .lrow .ld small{display:block;margin:0}
@@ -492,6 +515,7 @@ async function saveEdit(code, field, value) {
       const k = photoKey(code);
       if (j.edit) edits[k] = j.edit; else delete edits[k];
       editing = null; flushRender();
+      if (view === 'list') renderList(); else drawTypes();
       return;
     }
   } catch (e) { editing = Object.assign({}, editing, { busy: false, err: e.message }); renderKeepScroll(); }
@@ -547,7 +571,7 @@ async function toggleStatus(code) {
 function refreshStatus() {           // update status pills in place, keeping any open edit box
   document.querySelectorAll('[data-status-for]').forEach(el => el.replaceWith(statusFor(el.dataset.statusFor)));
   document.querySelectorAll('.item[data-code]').forEach(card => { const old = card.querySelector('.top .status'); if (old) old.replaceWith(statusBtn(card.dataset.code)); });
-  if (view === 'list') updateCounts();
+  if (view === 'list') renderList();
 }
 function statusFor(code) { const b = statusBtn(code); b.dataset.statusFor = code; return b; }
 
@@ -560,33 +584,79 @@ function listEntries(f) {
   f.areas.forEach((ar, i) => ar.c.forEach(c => { if (seen[c] == null || f.areas[seen[c]].c.length > ar.c.length) seen[c] = i; }));
   return Object.keys(seen).sort(natural).map(c => ({ code: c, floor: f, area: seen[c], d: DATA.codes[c] }));
 }
-function updateCounts() {
-  listEl.querySelectorAll('[data-count-for]').forEach(el => {
-    const f = DATA.floors.find(x => x.id === el.dataset.countFor), es = listEntries(f);
-    el.textContent = es.filter(e => isApproved(e.code)).length + ' of ' + es.length + ' approved';
-  });
+const TYPES = ['A', 'B', 'C', 'D', 'E', 'F', 'Thread'];
+let fType = 'all', fStatus = 'all';
+try { const s = JSON.parse(sessionStorage.getItem('eet-list-filter') || '{}'); if (s.t) fType = s.t; if (s.s) fStatus = s.s; } catch (e) {}
+const matchType = (h, t = fType) => t === 'all' || eff(h.code).art === t;
+const matchStatus = (h, s = fStatus) => s === 'all' || (s === 'yes') === isApproved(h.code);
+function updateCounts() { renderList(); }
+function chipBtn(label, count, on, onClick, artVal) {
+  const b = $('button', 'fchip' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on);
+  if (artVal) b.append(artChip(artVal)); else b.append($('span', 'fl', label));
+  b.append($('span', 'fn', String(count)));
+  b.disabled = !count && !on;
+  b.addEventListener('click', onClick);
+  return b;
+}
+function setFilter(t, s) {
+  if (t !== undefined) fType = t; if (s !== undefined) fStatus = s;
+  try { sessionStorage.setItem('eet-list-filter', JSON.stringify({ t: fType, s: fStatus })); } catch (e) {}
+  renderList();
 }
 function renderList() {
   const y = listEl.scrollTop;
+  const all = DATA.floors.flatMap(listEntries);
   listEl.replaceChildren($('h2', null, 'All artworks'));
+  // filter bar
+  const fb = $('div', 'fbar');
+  const r1 = $('div', 'frow'); r1.append($('span', 'flab', 'Type'));
+  const byStatus = all.filter(h => matchStatus(h));
+  r1.append(chipBtn('All', byStatus.length, fType === 'all', () => setFilter('all')));
+  const extra = [...new Set(byStatus.map(h => eff(h.code).art))].filter(a => !TYPES.includes(a)).sort();
+  [...TYPES, ...extra].forEach(t => {
+    const n = byStatus.filter(h => matchType(h, t)).length;
+    if (!n && fType !== t && !TYPES.includes(t)) return;
+    r1.append(chipBtn(t, n, fType === t, () => setFilter(fType === t ? 'all' : t), t));
+  });
+  const r2 = $('div', 'frow'); r2.append($('span', 'flab', 'Status'));
+  const byType = all.filter(h => matchType(h));
+  const nYes = byType.filter(h => isApproved(h.code)).length;
+  r2.append(chipBtn('All', byType.length, fStatus === 'all', () => setFilter(undefined, 'all')),
+            chipBtn('Not approved', byType.length - nYes, fStatus === 'no', () => setFilter(undefined, fStatus === 'no' ? 'all' : 'no')),
+            chipBtn('Approved', nYes, fStatus === 'yes', () => setFilter(undefined, fStatus === 'yes' ? 'all' : 'yes')));
+  const shown = all.filter(h => matchType(h) && matchStatus(h));
+  const sYes = shown.filter(h => isApproved(h.code)).length;
+  const sum = $('div', 'fsum');
+  const label = (fType === 'all' ? 'All types' : 'Type ' + fType) + (fStatus === 'all' ? '' : fStatus === 'yes' ? ' · approved' : ' · not approved');
+  sum.append($('b', null, shown.length + (shown.length === 1 ? ' artwork' : ' artworks')), ' · ' + label + ' — ',
+    $('span', 'sy', sYes + ' approved'), ', ', $('span', 'sn', (shown.length - sYes) + ' outstanding'));
+  if (fType !== 'all' || fStatus !== 'all') { const c = $('button', 'lnk', 'Clear filters'); c.type = 'button'; c.addEventListener('click', () => setFilter('all', 'all')); sum.append(' ', c); }
+  fb.append(r1, r2, sum);
+  listEl.append(fb);
+  // groups
   DATA.floors.forEach(f => {
-    const head = $('div', 'lhead'); const h3 = $('h3', null, f.label); const cnt = $('span', 'lcount'); cnt.dataset.countFor = f.id;
-    head.append(h3, cnt); listEl.append(head);
+    const es = listEntries(f).filter(h => matchType(h) && matchStatus(h));
+    if (!es.length) return;
+    const head = $('div', 'lhead'); const cnt = $('span', 'lcount');
+    const ok = es.filter(h => isApproved(h.code)).length;
+    cnt.textContent = ok + ' of ' + es.length + ' approved';
+    head.append($('h3', null, f.label), cnt); listEl.append(head);
     const g = $('div', 'lgroup');
-    listEntries(f).forEach(h => {
+    es.forEach(h => {
       const row = $('div', 'lrow'); row.tabIndex = 0; row.setAttribute('role', 'button'); row.dataset.code = h.code;
       if (h.code === listCode) row.setAttribute('aria-current', 'true');
       const ld = $('span', 'ld'); const rn = h.d.room && h.d.room !== '–' ? h.d.room : '';
       if (rn && !h.d.area.includes(rn)) ld.append($('small', null, rn));
       ld.append(h.d.area); ld.title = (rn ? rn + ' · ' : '') + h.d.area;
-      row.append($('span', 'lc', h.code), ld, statusFor(h.code));
+      const la = $('span', 'la'); la.append(artChip(eff(h.code).art));
+      row.append($('span', 'lc', h.code), la, ld, statusFor(h.code));
       row.addEventListener('click', () => openCode(h));
       row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCode(h); } });
       g.append(row);
     });
     listEl.append(g);
   });
-  updateCounts();
+  if (!shown.length) listEl.append($('div', 'lempty', 'No artworks match these filters.'));
   listEl.scrollTop = y;
 }
 function showList() {
